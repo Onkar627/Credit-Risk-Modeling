@@ -1,0 +1,4 @@
+split,issue_years,loans,charged_off,default_rate
+train,2011-2012,57571,7402,0.128572
+validation,2013,100422,12378,0.12326
+test,2014,162570,22315,0.137264

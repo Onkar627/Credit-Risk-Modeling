@@ -1,6 +1,6 @@
 {
   "model": "enhanced",
-  "description": "XGBoost classifier on the same inputs plus the assigned interest rate. Applies after pricing.",
+  "description": "XGBoost on application data plus the assigned interest rate.",
   "target": "Lifetime charge-off (1) vs fully paid (0), 36-month LendingClub loans",
   "training_data": "Loans issued 2011-2012; calibrator fitted on 2013; tested out of time on 2014",
   "numerical_features": [
@@ -128,8 +128,8 @@
   ],
   "calibrator": {
     "method": "Platt scaling on the log-odds",
-    "intercept": -0.038241274654865265,
-    "slope": 1.04885733127594
+    "intercept": -0.06363648456402442,
+    "slope": 1.0359527733684377
   },
   "classifier": {
     "type": "xgboost",
@@ -212,16 +212,16 @@
       }
     ],
     "original_pd": [
-      0.0942578837275505,
-      0.5609585642814636,
-      0.016684437170624733,
-      0.17687387764453888
+      0.09199148416519165,
+      0.5827997922897339,
+      0.015673084184527397,
+      0.17469905316829681
     ],
     "calibrated_pd": [
-      0.08229906111955643,
-      0.5544790625572205,
-      0.0132050896063447,
-      0.16096839308738708
+      0.08050463940937216,
+      0.570198045104364,
+      0.012711004842529301,
+      0.15813866215147218
     ]
   }
 }

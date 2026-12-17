@@ -1,0 +1,9 @@
+model,compared_to,psi,status
+enhanced,validation,0.019162,stable
+independent,validation,0.028565,stable
+scorecard,validation,0.027248,stable
+benchmark,validation,0.111418,monitor
+enhanced,test,0.005388,stable
+independent,test,0.041857,stable
+scorecard,test,0.036739,stable
+benchmark,test,0.071522,stable

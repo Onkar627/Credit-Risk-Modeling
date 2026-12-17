@@ -1,0 +1,13 @@
+rule,description,failures
+unique_ids,Loan IDs are present and unique,0
+binary_target,Target is 1 (charged off) or 0 (fully paid),0
+issue_window,Issue dates fall within 2011-2014,0
+loan_amount_range,"Loan amount is between $1,000 and $35,000",0
+fico_range,FICO lower bound is between 300 and 850,0
+income_not_negative,Annual income is not negative,0
+ratios_not_negative,Debt-to-income and revolving utilization are not negative,0
+pricing_present,Sub-grade and interest rate are present,0
+interest_rate_range,Interest rate is between 5% and 30%,0
+outcomes_complete,Every loan has a complete repayment record,0
+principal_repaid_bounded,Principal repaid never exceeds the funded amount,0
+charged_off_short_paid,Charged-off loans repaid less than their funded principal,0

@@ -1,0 +1,7 @@
+model,label,variant,uses_pricing,roc_auc,gini,ks,average_precision,brier_score,mean_pd,observed_rate,calibration_intercept,calibration_slope
+enhanced,Enhanced XGBoost,original,True,0.665565,0.331129,0.242408,0.226101,0.113699,0.131741,0.137264,0.010822,0.978047
+enhanced,Enhanced XGBoost,calibrated,True,0.665565,0.331129,0.242408,0.226101,0.114048,0.118504,0.137264,0.068361,0.942726
+independent,Independent logistic regression,original,False,0.648596,0.297193,0.215601,0.213473,0.114776,0.142216,0.137264,-0.201303,0.906148
+independent,Independent logistic regression,calibrated,False,0.648596,0.297193,0.215601,0.213473,0.114755,0.12851,0.137264,-0.052315,0.92762
+scorecard,Points scorecard,original,False,0.639408,0.278817,0.200595,0.207474,0.115072,0.138506,0.137264,-0.166417,0.910045
+benchmark,LendingClub sub-grade,original,True,0.651162,0.302324,0.230855,0.2058,0.114657,0.141657,0.137264,0.267151,1.177596
