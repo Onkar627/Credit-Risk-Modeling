@@ -1,13 +1,12 @@
-"""Checks on the exported models in models/. No loan-level data is needed."""
-from pathlib import Path
-import sys
+"""Checks on the published model files in models/. No loan-level data is needed."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from portable_model import load_spec, predict  # noqa: E402
+from credit_risk import config
+from credit_risk.portable import load_spec, predict
+from credit_risk.scorecard import Scorecard
 
 MODELS = ("independent", "enhanced")
 
@@ -47,8 +46,20 @@ def test_independent_model_ignores_interest_rate():
 
 def test_risk_rises_with_lower_fico_and_higher_rate():
     loan = load_spec("independent")["reference"]["loans"][0]
-    by_fico = [predict("independent", pd.DataFrame([{**loan, "fico_range_low": f}]))[0][0]
-               for f in (660, 710, 760, 810)]
+    by_fico = [
+        predict("independent", pd.DataFrame([{**loan, "fico_range_low": f}]))[0][0]
+        for f in (660, 710, 760, 810)
+    ]
     assert all(a > b for a, b in zip(by_fico, by_fico[1:]))
     by_rate = [predict("enhanced", pd.DataFrame([{**loan, "int_rate": r}]))[0][0] for r in (7, 12, 18)]
     assert all(a < b for a, b in zip(by_rate, by_rate[1:]))
+
+
+def test_published_scorecard_scores_reference_loans():
+    card = Scorecard.load(config.MODELS_DIR / "scorecard.json")
+    loans = pd.DataFrame(load_spec("independent")["reference"]["loans"])
+    points = card.score(loans)
+    assert points[2] > points[0] > points[1]  # strong, average and weak applicants
+    np.testing.assert_allclose(
+        card.probability(loans), 1 / (1 + np.exp((points - card.offset) / card.factor))
+    )
