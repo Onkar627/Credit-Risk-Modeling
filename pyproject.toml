@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "credit-risk-modeling"
+version = "2.0.0"
+description = "Probability of default models, an application scorecard and portfolio analytics on LendingClub loans"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Onkar Mahapatra" }]
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.1",
+    "joblib>=1.4",
+    "matplotlib>=3.9",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scikit-learn>=1.10",
+    "xgboost>=2.1",
+]
+
+[project.optional-dependencies]
+app = ["fastapi>=0.115,<1", "pydantic>=2.7,<3", "uvicorn>=0.30,<1"]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.8"]
+
+[project.scripts]
+credit-risk = "credit_risk.cli:main"
+
+[project.urls]
+Dashboard = "https://onkar627.github.io/Credit-Risk-Modeling/"
+Repository = "https://github.com/Onkar627/Credit-Risk-Modeling"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "risk_app/tests"]
+addopts = "-q"
+filterwarnings = ["ignore::UserWarning", "ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["risk_app/frontend", "notebooks", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "NPY", "PD002"]
+ignore = ["E741", "B905"]  # pairwise zip(a, a[1:]) is intentional

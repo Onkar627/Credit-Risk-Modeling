@@ -1,10 +1,22 @@
-# Research pipeline (Python 3.12). Install with: pip install -r requirements.txt
+# Exact versions that produced the published results (Python 3.12).
+#   pip install -r requirements.txt && pip install -e . --no-deps
+# Looser ranges for reuse as a library are in pyproject.toml.
+
+# Pipeline
 duckdb==2.0.1
-numpy==2.5.5
-pandas==3.1.2
-scipy==1.18.1
-scikit-learn==1.10.0
-xgboost>=2.1,<4
 joblib==1.6.0
 matplotlib==3.11.2
-seaborn==0.13.2
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+xgboost==3.4.1
+
+# Dashboard API
+fastapi==0.168.2
+pydantic==2.14.4
+uvicorn==0.58.0
+
+# Development
+httpx==0.29.0
+pytest==9.2.0
+ruff==0.17.8

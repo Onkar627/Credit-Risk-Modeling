@@ -5,35 +5,37 @@ median imputation, standardisation, one-hot categories, the classifier and
 the Platt calibrator. The logistic regression needs only NumPy; the XGBoost
 model also reads its trees from models/enhanced_xgboost.json.
 
-    from portable_model import predict
+    from credit_risk.portable import predict
     original_pd, calibrated_pd = predict("independent", loans_df)
 """
+
 import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from final_models import prepare_inputs
+from . import config
+from .features import model_inputs
 
-MODELS = Path(__file__).resolve().parents[1] / "models"
 
-
-def load_spec(name):
-    return json.loads((MODELS / f"{name}.json").read_text())
+def load_spec(name, models_dir=None):
+    return json.loads(((models_dir or config.MODELS_DIR) / f"{name}.json").read_text())
 
 
 def design_matrix(df, spec):
     """Turn raw loan fields into the classifier's input columns."""
-    X = prepare_inputs(pd.DataFrame(df), spec["numerical_features"])
+    categorical = [col for col, _ in spec["categories"]]
+    X = model_inputs(pd.DataFrame(df), spec["numerical_features"], categorical)
     num = X[spec["numerical_features"]].to_numpy(dtype=float)
     medians = np.asarray(spec["imputer_medians"])
     num = np.where(np.isnan(num), medians, num)
     if spec["scaler"]:
         num = (num - np.asarray(spec["scaler"]["mean"])) / np.asarray(spec["scaler"]["scale"])
     # Unknown categories become all zeros, as with OneHotEncoder(handle_unknown="ignore").
-    dummies = [(X[col].to_numpy()[:, None] == np.asarray(levels)[None, :]).astype(float)
-               for col, levels in spec["categories"]]
+    dummies = [
+        (X[col].to_numpy()[:, None] == np.asarray(levels)[None, :]).astype(float)
+        for col, levels in spec["categories"]
+    ]
     return np.hstack([num, *dummies])
 
 
@@ -42,18 +44,21 @@ def _logit(p):
     return np.log(p / (1 - p))
 
 
-def predict(name, df):
+def predict(name, df, models_dir=None):
     """Return (original, calibrated) probabilities of charge-off."""
-    spec = load_spec(name)
+    models_dir = models_dir or config.MODELS_DIR
+    spec = load_spec(name, models_dir)
     Z = design_matrix(df, spec)
     clf = spec["classifier"]
     if clf["type"] == "logistic_regression":
         raw = 1 / (1 + np.exp(-(clf["intercept"] + Z @ np.asarray(clf["coefficients"]))))
     else:
         import xgboost as xgb
+
         booster = xgb.Booster()
-        booster.load_model(MODELS / clf["trees_file"])
+        booster.load_model(models_dir / clf["trees_file"])
         raw = booster.predict(xgb.DMatrix(Z, feature_names=spec["feature_names"]))
+    raw = np.asarray(raw, dtype=float)
     cal = spec["calibrator"]
     calibrated = 1 / (1 + np.exp(-(cal["intercept"] + cal["slope"] * _logit(raw))))
-    return np.asarray(raw, dtype=float), calibrated
+    return raw, calibrated
