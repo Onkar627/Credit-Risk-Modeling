@@ -1,6 +1,6 @@
 # Credit Risk Explorer
 
-[Open the public dashboard](https://credit-risk-lab-2014-7aeaf.bladedleaf32.chatgpt.site)
+[Open the public dashboard](https://onkar627.github.io/Credit-Risk-Modeling/)
 
 ## Public dashboard
 
@@ -15,13 +15,13 @@ node check.mjs
 npm run build:demo
 ```
 
-Serve the contents of `risk_app/demo/` on a static web host. The build uses relative asset paths. Review the aggregate inputs before publishing an update. Changes to GitHub do not automatically redeploy the hosted site.
+The build in `risk_app/demo/` uses relative asset paths, so any static host can serve it. GitHub Pages hosts the public copy: on every push to `main`, the [CI workflow](../.github/workflows/ci.yml) runs these checks and the Python tests, rebuilds the dashboard and publishes it to the `gh-pages` branch. Review the aggregate inputs in `snapshot.json` and `frontend/src/importance.js` before pushing an update.
 
 ## Local FastAPI app
 
 The FastAPI app serves the bundled React frontend in `risk_app/public/`. To run the snapshot without model files, use the [quick start](../README.md#code-and-reproducibility). To score fictional examples, use local model mode with this layout.
 
-    credit-risk-intelligence/
+    Credit-Risk-Modeling/
       data/credit_risk.duckdb
       models/independent_calibrated.joblib
       models/enhanced_calibrated.joblib
