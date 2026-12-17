@@ -10,7 +10,7 @@ con = duckdb.connect(
 print(con.execute("SHOW TABLES").fetchall())
 
 # Read SQL file
-query = Path("sql/dti_risk_analysis.sql").read_text()
+query = Path("sql/enhanced_modeling_data.sql").read_text()
 
 print("SQL query:")
 print(repr(query))
