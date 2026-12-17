@@ -24,7 +24,7 @@ function Chart({model,decile,setDecile}){
   const values=['Decile '+(decile+1), ...model.rows[decile].slice(1,4).map(pct)]
   return <section className="card chart">
     <h2>Charge-offs by risk decile</h2>
-    <p className="muted">Select a group to compare predicted and observed rates.</p>
+    <p className="muted">Decile 1 has the lowest predicted risk. Select a decile to compare rates.</p>
     <div className="legend">{['Observed','Original','Calibrated'].map(t=><span key={t}><i/>{t}</span>)}</div>
     <div className="plot"><canvas ref={ref} aria-label="Charge-off rate by risk decile. Data appears in the table below."/>
       <div className="hit" style={{left:39,right:16}}>
@@ -179,10 +179,10 @@ function App(){
    <main className="wrap"><section hidden={tab!==0}><Portfolio data={data}/></section>
    {tab===1&&<Comparison data={data}/>}{tab===2&&(demo?<Drivers data={data}/>:<Simulator data={data}/>)}
    <footer><details><summary>Data, method and limitations</summary>
-    <p>{data.mode==='live'?'This report was calculated at startup from your local DuckDB database and saved models. Restart the server to refresh.':'This report uses rounded aggregate results supplied for the 2014 test cohort. Decile losses can differ slightly from the full portfolio total due to rounding.'}</p>
+    <p>{data.mode==='live'?'This report was calculated at startup from your local DuckDB database and saved models. Restart the server to refresh.':'This report uses rounded aggregate results for the 2014 test cohort. Decile losses can differ slightly from the full portfolio total due to rounding.'}</p>
     <p>Models were trained using 2011–2012 loans and selected and calibrated using 2013 outcomes. Some loan outcomes became known later, so this is a retrospective comparison. The target is lifetime charge-off on accepted loans.</p>
     <p>Deciles rank each model’s original predictions from lowest to highest. Switching models can change group membership. Scenario losses sum loan amount × predicted probability × assumed loss given default. A lower estimate does not demonstrate realized savings.</p>
-    </details><div className="foot">Historical LendingClub analysis · USD · Research use only</div></footer>
+    </details><div className="foot">Onkar Mahapatra · Historical LendingClub analysis · USD · Research use only</div></footer>
    </main></>
 }
 createRoot(document.getElementById('root')).render(<App/>)
