@@ -31,7 +31,7 @@ Out-of-time test on **162,570 loans issued in 2014** ($2.046B original principal
 | **Enhanced XGBoost** | **0.6656** | **0.3313** | **0.2425** | **0.2262** | **0.1137** | 13.17% |
 | Enhanced, calibrated | 0.6656 | 0.3313 | 0.2425 | 0.2262 | 0.1140 | 11.87% |
 
-The independent model uses borrower and loan characteristics only, so it can score an application before pricing. The enhanced model also uses the assigned interest rate, so it applies after pricing. Full figures are in [`reports/final_test_metrics.csv`](reports/final_test_metrics.csv).
+The independent model uses borrower and loan characteristics only, so it can score an application before pricing. The enhanced model also uses the assigned interest rate, so it applies after pricing. Full figures are in [`reports/`](reports/), and the trained models are in [`models/`](models/) as readable JSON with a coefficient table.
 
 ![Observed vs predicted charge-off by risk decile](reports/figures/decile_calibration.png)
 
@@ -91,8 +91,12 @@ It runs entirely in the browser on aggregate results, with no loan-level data. E
 │   ├── evaluate_final.py    # 2014 out-of-time evaluation
 │   ├── explain_models.py    # Permutation importance
 │   ├── portfolio_risk.py    # Risk deciles and expected loss
+│   ├── export_models.py     # Export trained pipelines to portable JSON
+│   ├── portable_model.py    # Score loans from the exported files, no pickles
 │   └── make_figures.py      # README figures from reports/
+├── models/                  # Trained models as readable JSON and coefficient tables
 ├── reports/                 # Aggregate results (CSV) and figures
+├── tests/                   # Checks that exported models reproduce the originals
 ├── risk_app/
 │   ├── frontend/            # React + Vite dashboard source
 │   ├── run.py, scoring.py   # FastAPI app and model adapter
@@ -113,6 +117,7 @@ python src/final_models.py           # train and calibrate -> models/*.joblib
 python src/evaluate_final.py         # 2014 test metrics -> reports/
 python src/explain_models.py         # permutation importance -> reports/
 python src/portfolio_risk.py         # deciles and expected loss -> reports/
+python src/export_models.py          # portable model files -> models/
 python src/make_figures.py           # README figures
 ```
 
@@ -127,8 +132,8 @@ python risk_app/run.py --live        # uses your DuckDB file and trained models
 Run the tests:
 
 ```bash
-pip install pytest httpx
-python -m pytest risk_app/tests -q
+pip install -r risk_app/requirements.txt pytest httpx
+python -m pytest risk_app/tests tests -q
 ```
 
 ## Limitations and next steps
