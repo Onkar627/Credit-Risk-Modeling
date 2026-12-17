@@ -1,4 +1,5 @@
 """Local entry point. Use --live only with model bundles you trained yourself."""
+
 import argparse
 import json
 from pathlib import Path
@@ -44,6 +45,7 @@ def create_app(live=False, root=ROOT):
     engine = None
     if live:
         from scoring import Scoring
+
         engine = Scoring(root)
         report = engine.portfolio()
     else:

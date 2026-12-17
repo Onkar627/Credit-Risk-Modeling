@@ -155,3 +155,9 @@ a.status:hover,a.status:focus-visible{text-decoration:underline}
 .compare .mid .card{margin:0}
 .driver .track{margin:4px 0 13px}
 @media(max-width:380px){.tabs button{font-size:13px}.brand{font-size:15px}}
+.legend.models span i{border-top-style:solid}
+.plot.tall{height:340px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:20px 18px}
+.stat small{display:block}.stat b{display:block;font-size:26px;line-height:1.2;letter-spacing:-1px;margin:3px 0}
+.scenario .stat small:last-child{font-size:12.5px;color:#9fbac8;line-height:1.35}
+@media(max-width:740px){.plot.tall{height:250px}}

@@ -1,8 +1,7 @@
 import React, {useState, useEffect, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Download, Database, ChartNoAxesCombined, SlidersHorizontal, Layers, Camera, ChartBar, Github} from 'lucide-react'
-import {paint} from './chart.js'
-import {importance} from './importance.js'
+import {Download, Database, ChartNoAxesCombined, SlidersHorizontal, Layers, Camera, ChartBar, Github, Scale} from 'lucide-react'
+import {paint, paintStrategy} from './chart.js'
 import './style.css'
 
 const pct=x=>x.toFixed(2)+'%'
@@ -10,7 +9,6 @@ const cash=x=>'$'+(x/1e6).toFixed(2)+'M'
 const fmt=x=>x.toLocaleString('en-US')
 const fixed=x=>x.toFixed(4)
 const demo=import.meta.env.MODE==='demo'
-const keys=['Portfolio','Model comparison',demo?'Risk drivers':'Simulator']
 const algos=['XGBoost with pricing','Logistic regression']
 
 function Chart({model,decile,setDecile}){
@@ -132,8 +130,10 @@ function Simulator({data}){
 
 function Drivers({data}){
   const [index,choose]=useState(0)
-  const ordered=importance.filter(row=>row[index+1]!==null)
+  const ordered=data.importance.filter(row=>row[index+1]!==null)
     .sort((a,b)=>b[index+1]-a[index+1])
+  const [first,second]=ordered
+  const top=Math.max(...ordered.map(row=>row[index+1]))
   return <div className="compare">
     <div className="row heading">
       <div><h1>Risk drivers</h1><p className="muted">2013 validation sample · 10,000 loans · Five shuffles per feature</p></div>
@@ -148,13 +148,13 @@ function Drivers({data}){
           const value=row[index+1]
           return <div key={row[0]} className="driver">
             <div className="row"><span>{row[0]}</span><b>{fixed(value)}</b></div>
-            <div className="track" aria-hidden="true"><i style={{width:Math.max(0,value)/0.06*100+'%'}}/></div>
+            <div className="track" aria-hidden="true"><i style={{width:Math.max(0,value)/top*100+'%'}}/></div>
           </div>
         })}</div>
       </section>
       <aside className="card stack">
-        <div><h2>{index?'Income and FICO lead':'Pricing carries information'}</h2>
-          <p>{index?'Shuffling annual income lowered ROC-AUC by 0.0522 on average. FICO had a similar effect. This model excludes the assigned interest rate.':'Shuffling interest rates lowered ROC-AUC by 0.0600 on average. Rates reflect the lender’s pricing decisions, so this model needs a quoted rate.'}</p>
+        <div><h2>{first[0]} leads</h2>
+          <p>Shuffling {first[0].toLowerCase()} lowered ROC-AUC by {fixed(first[index+1])} on average, followed by {second[0].toLowerCase()} at {fixed(second[index+1])}. {index?'This model excludes the assigned interest rate, so it can score an application before pricing.':'Rates reflect the lender’s pricing decisions, so this model needs a quoted rate.'}</p>
         </div>
         <div><h2>How the test works</h2>
           <p>Each shuffle redistributes one input across loans, recalculates derived features and scores the same loans again. The other inputs stay in place.</p>
@@ -165,21 +165,79 @@ function Drivers({data}){
   </div>
 }
 
+const STRATEGY_MODELS=[
+  ['independent','Independent model','#125fbb','The independent logistic regression uses application data only, so it can decide before a loan is priced.'],
+  ['scorecard','Points scorecard','#c16a1b','The points scorecard adds up eight binned characteristics. Every decision can be traced to the points behind it.'],
+  ['benchmark','LendingClub grade','#6f8597','LendingClub’s own sub-grade, the reference any new model has to beat.'],
+]
+
+function Strategy({data}){
+  const [model,setModel]=useState('independent'),[rate,setRate]=useState(80)
+  const ref=useRef()
+  useEffect(()=>{
+    const draw=()=>paintStrategy(ref,data.strategy,STRATEGY_MODELS,model,rate)
+    const watcher=new ResizeObserver(draw)
+    watcher.observe(ref.current)
+    draw()
+    return ()=>watcher.disconnect()
+  },[data,model,rate])
+  const rows=data.strategy[model]
+  const at=r=>rows.find(row=>Math.round(row[0]*100)===r)
+  const [,badRate,avoided,declined,netReturn]=at(rate), all=at(100)
+  const stats=[['Bad rate of approved loans',pct(badRate*100),pct(all[1]*100)+' if every loan is approved'],
+    ['Charge-offs avoided',pct(avoided*100),'Share of all charged-off loans declined'],
+    ['Good loans declined',pct(declined*100),'Share of fully paid loans turned away'],
+    ['Realized net return',pct(netReturn*100),pct(all[4]*100)+' if every loan is approved']]
+  return <>
+    <div className="row heading"><div><h1>Approval strategy</h1><p className="muted">What if the riskiest 2014 applications had been declined? · {fmt(data.n)} loans</p></div>
+      <div className="switch">{STRATEGY_MODELS.map(([key,name])=><button key={key} aria-pressed={model===key} onClick={()=>setModel(key)}>{name}</button>)}</div></div>
+    <div className="mid">
+      <section className="card chart"><h2>Bad rate of the approved book</h2>
+        <p className="muted">Loans are approved safest first. A lower line separates risk better.</p>
+        <div className="legend models">{STRATEGY_MODELS.map(([key,name,color])=><span key={key}><i style={{borderColor:color}}/>{name}</span>)}</div>
+        <div className="plot tall"><canvas ref={ref} aria-label="Charge-off rate of approved loans at each approval rate, by model. Values appear beside the chart."/></div>
+      </section>
+      <section className="card scenario">
+        <div><h2>Cut-off</h2><p>Decline every loan riskier than the cut-off</p></div>
+        <div className="slider"><div className="row"><label htmlFor="approval">Approve the safest</label><output>{rate}%</output></div>
+          <input type="range" id="approval" value={rate} onChange={e=>setRate(+e.target.value)} min="50" max="100"/>
+          <div className="row"><small>50%</small><small>100%</small></div></div>
+        <p>{fmt(Math.round(data.n*rate/100))} of {fmt(data.n)} loans approved</p>
+        <div className="stats">{stats.map(([name,value,note])=><div key={name} className="stat"><small>{name}</small><b>{value}</b><small>{note}</small></div>)}</div>
+      </section>
+    </div>
+    <section className="card stack"><h2>How to read this</h2>
+      <p>{STRATEGY_MODELS.find(m=>m[0]===model)[3]}</p>
+      <p>Every loan here was in fact approved, so declines are counterfactual and judged on outcomes that are now known. Realized net return is cash collected less principal funded, before servicing fees, funding costs and the time value of money.</p>
+      <p className="muted">Declining risky loans cuts losses, but those borrowers also paid higher interest. Risk-based pricing covered much of their extra risk, so the return on the approved book improves only modestly while total profit falls with volume.</p>
+    </section>
+  </>
+}
+
+const VIEWS=[
+  {name:'Portfolio',icon:Layers},
+  {name:'Model comparison',icon:ChartNoAxesCombined,view:data=><Comparison data={data}/>},
+  {name:'Approval strategy',icon:Scale,ready:data=>Boolean(data.strategy),view:data=><Strategy data={data}/>},
+  {name:'Risk drivers',icon:ChartBar,ready:data=>Boolean(data.importance),view:data=><Drivers data={data}/>},
+  {name:'Simulator',icon:SlidersHorizontal,ready:()=>!demo,view:data=><Simulator data={data}/>},
+]
+
 function App(){
  const [data,setData]=useState(demo?__SNAPSHOT__:null),[err,setErr]=useState(''),[tab,setTab]=useState(0)
  useEffect(()=>{
    if(demo)return
    fetch('/api/portfolio').then(r=>{if(!r.ok)throw Error('Portfolio request failed');return r.json()}).then(setData).catch(e=>setErr(e.message))},[])
  if(!data)return <main className="wrap"><div className="heading"><h1>Credit Risk Explorer</h1><p>{err||'Loading portfolio…'}</p>{err&&<button className="btn" onClick={()=>location.reload()}>Retry</button>}</div></main>
+ const views=VIEWS.filter(v=>!v.ready||v.ready(data))
  return <><header><div className="wrap"><div className="nav"><div className="brand"><span aria-hidden className="logo"><b/><b/><b/></span>Credit Risk Explorer</div>
-   <nav className="tabs">{keys.map((t,i)=>{const Icon=[Layers,ChartNoAxesCombined,demo?ChartBar:SlidersHorizontal][i];return <button key={t} onClick={()=>setTab(i)} aria-pressed={tab===i}><Icon size={16}/>{t}</button>})}</nav>
+   <nav className="tabs">{views.map(({name,icon:Icon},i)=><button key={name} onClick={()=>setTab(i)} aria-pressed={tab===i}><Icon size={16}/>{name}</button>)}</nav>
    <div className="navEnd">{demo?
      <a className="status" href="https://github.com/Onkar627/Credit-Risk-Modeling" target="_blank" rel="noopener noreferrer"><Github size={16}/>GitHub</a>:
      <span className="status">{data.mode==='live'?<><Database size={16}/>Local models</>:<><Camera size={16}/>Snapshot</>}</span>}</div></div></div></header>
    <main className="wrap"><section hidden={tab!==0}><Portfolio data={data}/></section>
-   {tab===1&&<Comparison data={data}/>}{tab===2&&(demo?<Drivers data={data}/>:<Simulator data={data}/>)}
+   {tab>0&&views[tab].view(data)}
    <footer><details><summary>Data, method and limitations</summary>
-    <p>{data.mode==='live'?'This report was calculated at startup from your local DuckDB database and saved models. Restart the server to refresh.':'This report uses rounded aggregate results for the 2014 test cohort. Decile losses can differ slightly from the full portfolio total due to rounding.'}</p>
+    <p>{data.mode==='live'?'This report was calculated at startup from your local DuckDB database and saved models. Restart the server to refresh.':'This report uses rounded aggregate results for the 2014 test cohort, generated by the project pipeline. Decile losses can differ slightly from the full portfolio total due to rounding.'}</p>
     <p>Models were trained using 2011–2012 loans and selected and calibrated using 2013 outcomes. Some loan outcomes became known later, so this is a retrospective comparison. The target is lifetime charge-off on accepted loans.</p>
     <p>Deciles rank each model’s original predictions from lowest to highest. Switching models can change group membership. Scenario losses sum loan amount × predicted probability × assumed loss given default. A lower estimate does not demonstrate realized savings.</p>
     </details><div className="foot">Onkar Mahapatra · Historical LendingClub analysis · USD · Research use only</div></footer>
