@@ -1,28 +1,28 @@
-
-# VS Code settings
-.vscode/
-
-# macOS files
+# OS and editors
 .DS_Store
+.vscode/
+.idea/
+.history/
 
-# Python cache
+# Python
 __pycache__/
-*.pyc
-
-# Virtual environments
+*.py[cod]
 .venv/
 venv/
 .conda/
-
-# Jupyter checkpoints
+.pytest_cache/
 .ipynb_checkpoints/
+*.egg-info/
 
-# Sensitive credentials
+# Node
+node_modules/
+
+# Secrets
 .env
 .env.*
 !.env.example
 
-# Large datasets and databases
+# Loan-level data and databases (never published)
 data/raw/
 data/processed/
 *.csv
@@ -31,10 +31,12 @@ data/processed/
 *.duckdb
 *.duckdb.wal
 
+# Aggregate model results are safe to publish
+!reports/*.csv
+
 # Trained model artifacts
 *.pkl
 *.joblib
 
 # Logs
 *.log
-.history/
