@@ -1,0 +1,43 @@
+feature,coefficient,odds_ratio,note
+purpose=credit_card,-0.53162,0.58765,category indicator
+purpose=small_business,0.49812,1.64562,category indicator
+home_ownership=MORTGAGE,-0.45693,0.63322,category indicator
+purpose=major_purchase,-0.43552,0.64693,category indicator
+home_ownership=OWN,-0.40795,0.66501,category indicator
+fico_range_low,-0.40023,0.67017,per 1 standard deviation
+home_ownership=RENT,-0.36208,0.69623,category indicator
+purpose=wedding,-0.32725,0.72090,category indicator
+purpose=car,-0.29687,0.74314,category indicator
+purpose=debt_consolidation,-0.25360,0.77600,category indicator
+emp_length=1_year,-0.23130,0.79350,category indicator
+purpose=home_improvement,-0.20802,0.81219,category indicator
+inq_last_6mths,0.18136,1.19885,per 1 standard deviation
+emp_length=Missing,0.18002,1.19724,category indicator
+emp_length=4_years,-0.17472,0.83969,category indicator
+loan_to_income,0.17098,1.18647,per 1 standard deviation
+log_annual_inc,-0.17054,0.84321,per 1 standard deviation
+emp_length=2_years,-0.16424,0.84854,category indicator
+emp_length=lt_1_year,-0.15785,0.85398,category indicator
+log_revol_bal,-0.15356,0.85765,per 1 standard deviation
+revol_util,0.14724,1.15863,per 1 standard deviation
+emp_length=9_years,-0.13924,0.87002,category indicator
+emp_length=5_years,-0.13532,0.87344,category indicator
+emp_length=3_years,-0.12627,0.88138,category indicator
+emp_length=8_years,-0.10629,0.89917,category indicator
+purpose=renewable_energy,0.10303,1.10853,category indicator
+emp_length=6_years,-0.10164,0.90335,category indicator
+open_acc,0.09828,1.10327,per 1 standard deviation
+purpose=medical,0.08970,1.09384,category indicator
+purpose=moving,0.07553,1.07846,category indicator
+emp_length=10+_years,-0.06544,0.93665,category indicator
+total_acc,-0.05642,0.94514,per 1 standard deviation
+dti,0.05016,1.05144,per 1 standard deviation
+emp_length=7_years,-0.03681,0.96386,category indicator
+purpose=other,0.03628,1.03695,category indicator
+loan_amnt,0.02941,1.02985,per 1 standard deviation
+home_ownership=OTHER,-0.02249,0.97777,category indicator
+pub_rec,0.02102,1.02124,per 1 standard deviation
+home_ownership=NONE,-0.00964,0.99040,category indicator
+delinq_2yrs,-0.00794,0.99209,per 1 standard deviation
+purpose=vacation,-0.00754,0.99249,category indicator
+purpose=house,-0.00134,0.99866,category indicator

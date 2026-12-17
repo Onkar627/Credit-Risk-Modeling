@@ -31,8 +31,9 @@ data/processed/
 *.duckdb
 *.duckdb.wal
 
-# Aggregate model results are safe to publish
+# Aggregate results and model coefficients are safe to publish
 !reports/*.csv
+!models/*_coefficients.csv
 
 # Trained model artifacts
 *.pkl
