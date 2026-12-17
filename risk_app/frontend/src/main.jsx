@@ -1,14 +1,16 @@
 import React, {useState, useEffect, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Download, Database, ChartNoAxesCombined, SlidersHorizontal, Layers, Camera} from 'lucide-react'
+import {Download, Database, ChartNoAxesCombined, SlidersHorizontal, Layers, Camera, ChartBar, Github} from 'lucide-react'
 import {paint} from './chart.js'
+import {importance} from './importance.js'
 import './style.css'
 
 const pct=x=>x.toFixed(2)+'%'
 const cash=x=>'$'+(x/1e6).toFixed(2)+'M'
 const fmt=x=>x.toLocaleString('en-US')
 const fixed=x=>x.toFixed(4)
-const keys=['Portfolio','Model comparison','Simulator']
+const demo=import.meta.env.MODE==='demo'
+const keys=['Portfolio','Model comparison',demo?'Risk drivers':'Simulator']
 const algos=['XGBoost with pricing','Logistic regression']
 
 function Chart({model,decile,setDecile}){
@@ -128,15 +130,54 @@ function Simulator({data}){
       <p className="muted">For demonstration only. The models were trained on historical accepted loans. Predictions outside this population may be unreliable.</p></div></div>}</>
 }
 
+function Drivers({data}){
+  const [index,choose]=useState(0)
+  const ordered=importance.filter(row=>row[index+1]!==null)
+    .sort((a,b)=>b[index+1]-a[index+1])
+  return <div className="compare">
+    <div className="row heading">
+      <div><h1>Risk drivers</h1><p className="muted">2013 validation sample · 10,000 loans · Five shuffles per feature</p></div>
+      <div className="switch">{data.models.map((model,i)=>
+        <button key={i} aria-pressed={index===i} onClick={()=>choose(i)}>{model.model}</button>)}</div>
+    </div>
+    <div className="mid">
+      <section className="card">
+        <h2>Mean decrease in ROC-AUC</h2>
+        <p className="muted">The longer the bar, the more the model relied on that information to rank loans.</p>
+        <div className="bars">{ordered.map(row=>{
+          const value=row[index+1]
+          return <div key={row[0]} className="driver">
+            <div className="row"><span>{row[0]}</span><b>{fixed(value)}</b></div>
+            <div className="track" aria-hidden="true"><i style={{width:Math.max(0,value)/0.06*100+'%'}}/></div>
+          </div>
+        })}</div>
+      </section>
+      <aside className="card stack">
+        <div><h2>{index?'Income and FICO lead':'Pricing carries information'}</h2>
+          <p>{index?'Shuffling annual income lowered ROC-AUC by 0.0522 on average. FICO had a similar effect. This model excludes the assigned interest rate.':'Shuffling interest rates lowered ROC-AUC by 0.0600 on average. Rates reflect the lender’s pricing decisions, so this model needs a quoted rate.'}</p>
+        </div>
+        <div><h2>How the test works</h2>
+          <p>Each shuffle redistributes one input across loans, recalculates derived features and scores the same loans again. The other inputs stay in place.</p>
+        </div>
+        <p className="muted">A small negative value means ranking improved slightly after shuffling. This can happen by chance. Related inputs can share information, and these results do not establish causation.</p>
+      </aside>
+    </div>
+  </div>
+}
+
 function App(){
- const [data,setData]=useState(null),[err,setErr]=useState(''),[tab,setTab]=useState(0)
- useEffect(()=>{fetch('/api/portfolio').then(r=>{if(!r.ok)throw Error('Portfolio request failed');return r.json()}).then(setData).catch(e=>setErr(e.message))},[])
+ const [data,setData]=useState(demo?__SNAPSHOT__:null),[err,setErr]=useState(''),[tab,setTab]=useState(0)
+ useEffect(()=>{
+   if(demo)return
+   fetch('/api/portfolio').then(r=>{if(!r.ok)throw Error('Portfolio request failed');return r.json()}).then(setData).catch(e=>setErr(e.message))},[])
  if(!data)return <main className="wrap"><div className="heading"><h1>Credit Risk Explorer</h1><p>{err||'Loading portfolio…'}</p>{err&&<button className="btn" onClick={()=>location.reload()}>Retry</button>}</div></main>
  return <><header><div className="wrap"><div className="nav"><div className="brand"><span aria-hidden className="logo"><b/><b/><b/></span>Credit Risk Explorer</div>
-   <nav className="tabs">{keys.map((t,i)=>{const Icon=[Layers,ChartNoAxesCombined,SlidersHorizontal][i];return <button key={t} onClick={()=>setTab(i)} aria-pressed={tab===i}><Icon size={16}/>{t}</button>})}</nav>
-   <div className="navEnd"><span className="status">{data.mode==='live'?<><Database size={16}/>Local models</>:<><Camera size={16}/>Snapshot</>}</span></div></div></div></header>
+   <nav className="tabs">{keys.map((t,i)=>{const Icon=[Layers,ChartNoAxesCombined,demo?ChartBar:SlidersHorizontal][i];return <button key={t} onClick={()=>setTab(i)} aria-pressed={tab===i}><Icon size={16}/>{t}</button>})}</nav>
+   <div className="navEnd">{demo?
+     <a className="status" href="https://github.com/Onkar627/Credit-Risk-Modeling" target="_blank" rel="noopener noreferrer"><Github size={16}/>GitHub</a>:
+     <span className="status">{data.mode==='live'?<><Database size={16}/>Local models</>:<><Camera size={16}/>Snapshot</>}</span>}</div></div></div></header>
    <main className="wrap"><section hidden={tab!==0}><Portfolio data={data}/></section>
-   {tab===1&&<Comparison data={data}/>}{tab===2&&<Simulator data={data}/>}
+   {tab===1&&<Comparison data={data}/>}{tab===2&&(demo?<Drivers data={data}/>:<Simulator data={data}/>)}
    <footer><details><summary>Data, method and limitations</summary>
     <p>{data.mode==='live'?'This report was calculated at startup from your local DuckDB database and saved models. Restart the server to refresh.':'This report uses rounded aggregate results supplied for the 2014 test cohort. Decile losses can differ slightly from the full portfolio total due to rounding.'}</p>
     <p>Models were trained using 2011–2012 loans and selected and calibrated using 2013 outcomes. Some loan outcomes became known later, so this is a retrospective comparison. The target is lifetime charge-off on accepted loans.</p>

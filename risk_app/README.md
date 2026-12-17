@@ -1,10 +1,25 @@
 # Credit Risk Explorer
 
-A local React frontend served by FastAPI. The Python backend reads DuckDB in read-only mode, loads your two trained pipelines and computes portfolio metrics. Your existing project scripts and saved files stay in place.
+[Open the public dashboard](https://credit-risk-lab-2014-7aeaf.bladedleaf32.chatgpt.site)
 
-## Start on your Mac
+## Public dashboard
 
-Unzip the archive and put the single risk_app folder directly inside your credit-risk-intelligence folder. Open the project in VS Code. The expected structure is
+The public React build includes the 2014 portfolio and model comparison from `snapshot.json`. Risk drivers use rounded permutation importance from `src/explain_models.py` on 10,000 validation loans issued in 2013. The browser handles chart selection, changes to assumed loss given default and CSV exports. No backend or user data is required.
+
+To reproduce the static dashboard, use Node.js 22.12+ or 24 from the repository root.
+
+```bash
+cd risk_app/frontend
+npm ci
+node check.mjs
+npm run build:demo
+```
+
+Serve the contents of `risk_app/demo/` on a static web host. The build uses relative asset paths. Review the aggregate inputs before publishing an update. Changes to GitHub do not automatically redeploy the hosted site.
+
+## Local FastAPI app
+
+The FastAPI app serves the bundled React frontend in `risk_app/public/`. To run the snapshot without model files, use the [quick start](../README.md#code-and-reproducibility). To score fictional examples, use local model mode with this layout.
 
     credit-risk-intelligence/
       data/credit_risk.duckdb
@@ -14,9 +29,8 @@ Unzip the archive and put the single risk_app folder directly inside your credit
       risk_app/requirements.txt
       src/
 
-From the VS Code terminal run
+From the repository root, with the training environment available, run
 
-    cd ~/Desktop/credit-risk-intelligence
     conda activate credit-risk
     python -m pip install -r risk_app/requirements.txt
     python risk_app/run.py --live
@@ -29,11 +43,7 @@ Wait for the Uvicorn startup message. Open http://127.0.0.1:8000 in Chrome. Keep
 
 The header should read Local models. For the original 2014 cohort, expect 162,570 loans and about $2.046 billion in volume. Enhanced model AUC was 0.6656 and the original 60% loss scenario was about $148.32M. Minor differences in decile boundaries are possible with tied predictions. The simulator accepts fictional examples. Change only the interest rate and confirm that the independent prediction stays fixed.
 
-If you want to check the interface without DuckDB or model files, run
-
-    python risk_app/run.py
-
-Snapshot mode displays the supplied, rounded 2014 aggregates. Its simulator is disabled. No automatic fallback occurs if live startup fails.
+The simulator is disabled in snapshot mode. Startup failures in local model mode are reported explicitly.
 
 ## How it works
 
@@ -45,7 +55,7 @@ Live mode calculates the report once on startup. Restart after changing your dat
 
 Historical accepted 36-month loans only. The models predict lifetime charge-off. The independent logistic regression excludes pricing information. Enhanced XGBoost uses interest rate. The benchmark maps subgrades to 2011–2012 charge-off frequencies. Training used 2011–2012 issues, calibration used 2013, and the test cohort is 2014. Outcomes may have matured later, so this is a retrospective evaluation. Calibration underestimated average charge-off rates for 2014. Scenario losses use original principal as an exposure proxy and assumed LGD. This research prototype is for fictional examples and portfolio analysis only.
 
-## Optional development
+## Rebuild and test the local app
 
 Node.js is needed only for editing React. With a recent Node.js 22 or 24 release, run the following from the project root
 

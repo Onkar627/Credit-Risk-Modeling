@@ -148,3 +148,10 @@ select:focus,input:focus{outline:2px solid #117b80}.kpis span{font-size:14px}
 .switch button[aria-pressed=true]{background:#124959;color:white}.switch{background:#e0e9ed}
 @media(max-width:970px){.nav{gap:14px}.tabs{gap:15px}.tabs button{font-size:14px}.tabs svg{display:none}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:740px){.nav{gap:10px 4px}.navEnd,.status{font-size:12px}.tabs{justify-content:space-between;gap:0}.tabs button{font-size:14px}.heading{margin-top:20px}.kpis>div{padding:0 11px}.kpis span{font-size:13px}.fields{gap:12px}.status svg{display:none}.brand{font-size:16px;gap:8px}}
+
+a.status{text-decoration:none}
+a.status:hover,a.status:focus-visible{text-decoration:underline}
+.compare .mid{align-items:start}
+.compare .mid .card{margin:0}
+.driver .track{margin:4px 0 13px}
+@media(max-width:380px){.tabs button{font-size:13px}.brand{font-size:15px}}
