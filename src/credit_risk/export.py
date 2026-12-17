@@ -244,10 +244,10 @@ def dashboard_snapshot(test_metrics, deciles, n, volume, charged, importance=Non
             name: [
                 [
                     round(r.approval_rate, 2),
-                    round(r.approved_bad_rate, 5),
-                    round(r.charge_offs_avoided, 5),
-                    round(r.good_loans_declined, 5),
-                    round(r.net_return_on_principal, 5),
+                    round(r.approved_bad_rate, 6),
+                    round(r.charge_offs_avoided, 6),
+                    round(r.good_loans_declined, 6),
+                    round(r.net_return_on_principal, 6),
                 ]
                 for r in strategy[strategy["model"] == name].itertuples()
             ]

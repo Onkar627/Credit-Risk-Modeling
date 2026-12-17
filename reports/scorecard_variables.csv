@@ -1,16 +1,16 @@
 variable,iv,strength,bins,selected,coefficient
-fico_range_low,0.180759,medium,8,True,-0.852454
-annual_inc,0.089359,weak,8,True,-0.696395
-revol_util,0.054584,weak,8,True,-0.227394
-loan_to_income,0.047137,weak,8,True,-0.705395
-purpose,0.036163,weak,4,True,-0.924516
-inq_last_6mths,0.031817,weak,4,True,-1.04991
-dti,0.029611,weak,8,True,-0.218759
-home_ownership,0.022408,weak,3,True,-0.179219
-total_acc,0.010808,not predictive,7,False,
-revol_bal,0.009505,not predictive,4,False,
-emp_length,0.007128,not predictive,8,False,
-loan_amnt,0.00225,not predictive,4,False,
-delinq_2yrs,0.001647,not predictive,2,False,
-open_acc,0.000894,not predictive,4,False,
+fico_range_low,0.18075876,medium,8,True,-0.85245363
+annual_inc,0.08935866,weak,8,True,-0.69639493
+revol_util,0.05458449,weak,8,True,-0.22739401
+loan_to_income,0.04713707,weak,8,True,-0.70539549
+purpose,0.03616316,weak,4,True,-0.92451621
+inq_last_6mths,0.03181677,weak,4,True,-1.04991032
+dti,0.02961061,weak,8,True,-0.21875865
+home_ownership,0.02240841,weak,3,True,-0.17921871
+total_acc,0.01080775,not predictive,7,False,
+revol_bal,0.00950477,not predictive,4,False,
+emp_length,0.00712767,not predictive,8,False,
+loan_amnt,0.00225019,not predictive,4,False,
+delinq_2yrs,0.00164727,not predictive,2,False,
+open_acc,0.00089409,not predictive,4,False,
 pub_rec,0.0,not predictive,1,False,

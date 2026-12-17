@@ -34,7 +34,7 @@ def shown(path):
 def write(df, name):
     path = config.REPORTS_DIR / name
     path.parent.mkdir(parents=True, exist_ok=True)
-    df.round(6).to_csv(path, index=False)
+    df.round(8).to_csv(path, index=False)  # enough digits that later rounding is never doubled
     print(f"  wrote {shown(path)}")
 
 
