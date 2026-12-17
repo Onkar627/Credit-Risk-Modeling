@@ -1,0 +1,86 @@
+name: CI and Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-tests:
+    name: FastAPI and scoring tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r risk_app/requirements.txt pytest httpx
+      - name: Run tests (synthetic data only)
+        run: python -m pytest risk_app/tests -q
+
+  frontend:
+    name: Dashboard build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: risk_app/frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: risk_app/frontend/package-lock.json
+      - run: npm ci
+      - name: Rendering checks
+        run: node check.mjs
+      - name: Build static dashboard
+        run: npm run build:demo
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dashboard
+          path: risk_app/demo
+          include-hidden-files: true
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [api-tests, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/download-artifact@v7
+        with:
+          name: dashboard
+          path: build
+      - name: Publish build to the gh-pages branch
+        run: |
+          rsync -a --delete --exclude .git build/ site/
+          touch site/.nojekyll
+          cd site
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Dashboard unchanged, nothing to deploy."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Deploy dashboard from ${GITHUB_SHA::7}"
+          git push origin gh-pages
