@@ -1,0 +1,147 @@
+import React, {useState, useEffect, useRef} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Download, Database, ChartNoAxesCombined, SlidersHorizontal, Layers, Camera} from 'lucide-react'
+import {paint} from './chart.js'
+import './style.css'
+
+const pct=x=>x.toFixed(2)+'%'
+const cash=x=>'$'+(x/1e6).toFixed(2)+'M'
+const fmt=x=>x.toLocaleString('en-US')
+const fixed=x=>x.toFixed(4)
+const keys=['Portfolio','Model comparison','Simulator']
+const algos=['XGBoost with pricing','Logistic regression']
+
+function Chart({model,decile,setDecile}){
+  const ref=useRef()
+  useEffect(()=>{
+    const watcher=new ResizeObserver(()=>paint(ref,model,decile))
+    watcher.observe(ref.current)
+    paint(ref,model,decile)
+    return ()=>watcher.disconnect()
+  },[model,decile])
+  const values=['Decile '+(decile+1), ...model.rows[decile].slice(1,4).map(pct)]
+  return <section className="card chart">
+    <h2>Charge-offs by risk decile</h2>
+    <p className="muted">Select a group to compare predicted and observed rates.</p>
+    <div className="legend">{['Observed','Original','Calibrated'].map(t=><span key={t}><i/>{t}</span>)}</div>
+    <div className="plot"><canvas ref={ref} aria-label="Charge-off rate by risk decile. Data appears in the table below."/>
+      <div className="hit" style={{left:39,right:16}}>
+        {model.rows.map((r,i)=><button aria-pressed={decile===i} aria-label={'Inspect decile '+(i+1)}
+          style={{flex:i===0||i===9?0.5:1}} key={i} onFocus={()=>setDecile(i)}
+          onMouseEnter={()=>setDecile(i)} onClick={()=>setDecile(i)}/>)}
+      </div></div>
+    <div className="readout">{['Selected','Observed','Original','Calibrated'].map((t,i)=>
+      <div key={t}><small>{t}</small><strong>{values[i]}</strong></div>)}</div>
+  </section>
+}
+
+function exportReport(m,lgd){
+  const rows=m.rows.map(([volume,a,o,c,l,k,n],i)=>[m.model,i+1,n,volume,...[a,o,c].map(fixed),lgd,(l*lgd/60).toFixed(2),(k*lgd/60).toFixed(2)].join(','))
+  const header='model,decile,loans,volume_usd,observed_pct,original_pct,calibrated_pct,lgd_pct,original_scenario_usd,calibrated_scenario_usd'
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([[header,...rows].join('\r\n')],{type:'text/csv'}))
+  a.download=m.model+'-2014-lgd-'+lgd+'.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+
+function Portfolio({data}){
+  const [index,choose]=useState(0), [lgd,setLGD]=useState(60), [decile,setDecile]=useState(9)
+  const m=data.models[index]
+  const cards=[['Loan volume','$'+(data.volume/1e9).toFixed(3)+'B',fmt(data.n)+' issued loans'],
+    ['Charge-off rate',pct(data.charged*100/data.n),fmt(data.charged)+' charged off'],
+    ['ROC-AUC',fixed(m.auc),algos[index]],['Top vs bottom decile',(m.rows[9][1]/m.rows[0][1]).toFixed(2)+'×','Observed rate ratio']]
+  return <>
+    <div className="row heading"><div><h1>Portfolio overview</h1><p className="muted">LendingClub · 2014 test cohort · 36-month loans</p></div>
+      <div className="switch">{data.models.map((model,i)=><button key={i} aria-pressed={index===i} onClick={()=>choose(i)}>{model.model}</button>)}</div></div>
+    <div className="card kpis">{cards.map(([label,value,note])=><div key={label}><span>{label}</span><strong>{value}</strong><small>{note}</small></div>)}</div>
+    <div className="mid">
+      <Chart model={m} decile={decile} setDecile={setDecile}/>
+      <section className="card scenario">
+        <div><div className="row"><h2>Loss scenario</h2><button onClick={()=>setLGD(60)}>Reset</button></div><p>Estimated across the full portfolio</p></div>
+        <div className="slider"><div className="row"><label htmlFor="lgd">Loss given default</label><output>{lgd}%</output></div>
+          <input type="range" id="lgd" value={lgd} onChange={e=>setLGD(+e.target.value)} min="0" max="100"/><div className="row"><small>0%</small><small>100%</small></div></div>
+        {m.loss.map((amt,i)=><div key={i} className={i?'secondary':''}><small>{i?'Calibrated':'Original'} probabilities</small><b className="cash">{cash(amt*lgd/60)}</b>
+          <div className="track"><i style={{width:(amt*lgd/60/3e6)+'%'}}/></div></div>)}
+        <p className="hint">Hypothetical loss using original principal as the exposure proxy. LGD is an assumption.</p>
+      </section>
+    </div>
+    <section className="card"><div className="row"><div><h2>Decile breakdown</h2><p className="muted description">{m.model} model · Scenario losses at {lgd}% LGD · USD millions</p></div>
+      <button className="export" onClick={()=>exportReport(m,lgd)}><Download size={15}/>Export CSV</button></div>
+      <div className="scroll"><table><thead><tr>{['Risk decile','Loans','Loan volume','Observed','Original','Calibrated','Original loss','Calibrated loss'].map(s=><th key={s}>{s}</th>)}</tr></thead>
+        <tbody>{m.rows.map((r,i)=><tr key={i} className={decile===i?'chosen':''}><td>{i+1}{!i?' · Lowest':i===9?' · Highest':''}</td><td>{fmt(r[6])}</td><td>{cash(r[0])}</td>
+          {r.slice(1,4).map((v,k)=><td key={k}>{pct(v)}</td>)}{r.slice(4,6).map((v,k)=><td key={k}>{cash(v*lgd/60)}</td>)}</tr>)}</tbody></table></div>
+    </section></>
+}
+
+function Comparison({data}){
+  const rows=[['Subgrade benchmark', ...data.benchmark]]
+  for(const m of [...data.models].reverse()) for(const i of [0,1])
+    rows.push([m.model+(i?' · calibrated':' · original'),m.auc,m.gini,m.ks,m.ap,m.brier[i],m.pred[i]])
+  const rate=data.charged/data.n
+  return <div className="compare">
+    <div className="heading"><h1>Model comparison</h1><p className="muted">2014 out-of-time test · {fmt(data.n)} loans · Observed charge-off rate of {pct(rate*100)}</p></div>
+    <div className="card"><h2>Discrimination and probability error</h2><p className="muted">Higher ROC-AUC, Gini, KS and average precision indicate better ranking. Lower Brier scores indicate smaller probability errors.</p>
+      <div className="scroll"><table><thead><tr>{['Model','ROC-AUC','Gini','KS','Avg. precision','Brier score','Predicted rate'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+      <tbody>{rows.map(([name,...s])=><tr key={name}><td>{name}</td>{s.slice(0,5).map((v,i)=><td key={i}>{fixed(v)}</td>)}<td>{pct(s[5]*100)}</td></tr>)}</tbody></table></div></div>
+    <div className="pair"><div className="card"><h2>Average predicted risk</h2><div className="bars">
+      {[['Observed',rate],...rows.slice(1).map(s=>[s[0],s[6]])].map(([l,v],i)=><div key={l} className={i&&i%2===0?'cal':''}><div className="row"><span>{l}</span><b>{pct(v*100)}</b></div>
+        <div className="track"><i style={{width:Math.min(100,v*500)+'%',background:i?'':'#03856e'}}/></div></div>)}</div></div>
+      <div className="card stack"><h2>How to read the comparison</h2><p>The independent logistic regression model uses borrower and loan characteristics. The enhanced XGBoost model also uses the assigned interest rate, so it can only be evaluated after pricing.</p>
+        <p>The benchmark assigns each subgrade its historical charge-off rate from 2011–2012.</p><p>The calibrators adjusted the probability scale using 2013 outcomes. Each positive slope preserved the risk ordering. A smaller gap between the portfolio averages alone cannot establish accurate individual probabilities.</p></div></div>
+  </div>
+}
+
+const fields=[
+ ['loan_amnt','Loan amount ($)',10000,1000,35000],['annual_inc','Annual income ($)',58000,1],['fico_range_low','FICO lower bound',710,660,845,5],
+ ['int_rate','Interest rate (%)',12.69,.01,100,.01],['dti','Debt-to-income (%)',15,0,100,.01],['revol_util','Revolving utilization (%)',42,0,null,.01],
+ ['revol_bal','Revolving balance ($)',6000,0],['open_acc','Open accounts',10,0],['total_acc','Total accounts',22,0],
+ ['inq_last_6mths','Inquiries in 6 months',1,0],['delinq_2yrs','Delinquencies in 2 years',0,0],['pub_rec','Public records',0,0],
+ ['emp_length','Employment length','5 years'],['home_ownership','Home ownership','RENT'],['purpose','Loan purpose','credit_card']
+]
+
+function Simulator({data}){
+  const [scores,setScores]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('')
+  async function submit(e){
+    e.preventDefault()
+    const form=new FormData(e.currentTarget)
+    const payload=Object.fromEntries(fields.map(([key])=>[key,data.categories[key]?form.get(key):Number(form.get(key))]))
+    setBusy(true);setError('')
+    try{
+      const r=await fetch('/api/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      const v=await r.json()
+      if(!r.ok)throw Error(v.detail?.[0]?.msg||v.detail||'Check input values.')
+      setScores(v)
+    }catch(err){setError(err.message)}finally{setBusy(false)}
+  }
+  return <><div className="heading"><h1>Scenario simulator</h1><p className="muted">Explore a hypothetical 36-month loan. Use fictional examples only.</p></div>
+    {data.mode==='snapshot'?<div className="card stack"><h2>Connect your saved models</h2><p>This snapshot contains portfolio summaries. Start the app in local model mode to simulate individual examples.</p><p>Stop the server with Control + C, then run the following command in your project folder.</p><pre>python risk_app/run.py --live</pre><p>Refresh this page after startup. The app reads the DuckDB database and two trusted joblib files on your Mac.</p></div>:
+    <div className="mid"><form className="card" onSubmit={submit} onChange={()=>{setScores(null);setError('')}} onReset={()=>{setScores(null);setError('')}}>
+      <fieldset disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
+      <div className="fields">{fields.map(([key,label,start,min,max,step])=><label key={key}>{label}
+        {data.categories[key]?<select name={key} defaultValue={start}>{data.categories[key].map(v=><option key={v} value={v}>{v.replaceAll('_',' ')}</option>)}</select>:
+        <input name={key} type="number" required min={min} max={max??undefined} step={step||1} defaultValue={start}/>}</label>)}</div>
+      <div className="formfoot">{error&&<p role="alert" className="error">{error}</p>}<div className="row"><button className="export" type="reset">Reset example</button><button className="btn" type="submit">{busy?'Calculating…':'Compare predictions'}</button></div></div></fieldset>
+    </form><div className="card stack" aria-live="polite"><h2>Lifetime charge-off risk</h2>
+      {scores?['Independent','Enhanced'].map(name=><div key={name}><h3>{name}</h3><div className="row"><small>Original</small><b>{pct(scores[name][0]*100)}</b></div><div className="row"><small>Calibrated</small><b>{pct(scores[name][1]*100)}</b></div></div>):<p>Run the example to see both models’ estimates.</p>}
+      <p className="muted">Try changing only the interest rate. Only the enhanced model uses this input. The results describe associations in historical data and cannot establish a causal effect.</p>
+      <p className="muted">For demonstration only. The models were trained on historical accepted loans. Predictions outside this population may be unreliable.</p></div></div>}</>
+}
+
+function App(){
+ const [data,setData]=useState(null),[err,setErr]=useState(''),[tab,setTab]=useState(0)
+ useEffect(()=>{fetch('/api/portfolio').then(r=>{if(!r.ok)throw Error('Portfolio request failed');return r.json()}).then(setData).catch(e=>setErr(e.message))},[])
+ if(!data)return <main className="wrap"><div className="heading"><h1>Credit Risk Explorer</h1><p>{err||'Loading portfolio…'}</p>{err&&<button className="btn" onClick={()=>location.reload()}>Retry</button>}</div></main>
+ return <><header><div className="wrap"><div className="nav"><div className="brand"><span aria-hidden className="logo"><b/><b/><b/></span>Credit Risk Explorer</div>
+   <nav className="tabs">{keys.map((t,i)=>{const Icon=[Layers,ChartNoAxesCombined,SlidersHorizontal][i];return <button key={t} onClick={()=>setTab(i)} aria-pressed={tab===i}><Icon size={16}/>{t}</button>})}</nav>
+   <div className="navEnd"><span className="status">{data.mode==='live'?<><Database size={16}/>Local models</>:<><Camera size={16}/>Snapshot</>}</span></div></div></div></header>
+   <main className="wrap"><section hidden={tab!==0}><Portfolio data={data}/></section>
+   {tab===1&&<Comparison data={data}/>}{tab===2&&<Simulator data={data}/>}
+   <footer><details><summary>Data, method and limitations</summary>
+    <p>{data.mode==='live'?'This report was calculated at startup from your local DuckDB database and saved models. Restart the server to refresh.':'This report uses rounded aggregate results supplied for the 2014 test cohort. Decile losses can differ slightly from the full portfolio total due to rounding.'}</p>
+    <p>Models were trained using 2011–2012 loans and selected and calibrated using 2013 outcomes. Some loan outcomes became known later, so this is a retrospective comparison. The target is lifetime charge-off on accepted loans.</p>
+    <p>Deciles rank each model’s original predictions from lowest to highest. Switching models can change group membership. Scenario losses sum loan amount × predicted probability × assumed loss given default. A lower estimate does not demonstrate realized savings.</p>
+    </details><div className="foot">Historical LendingClub analysis · USD · Research use only</div></footer>
+   </main></>
+}
+createRoot(document.getElementById('root')).render(<App/>)

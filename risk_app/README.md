@@ -1,0 +1,63 @@
+# Credit Risk Explorer
+
+A local React frontend served by FastAPI. The Python backend reads DuckDB in read-only mode, loads your two trained pipelines and computes portfolio metrics. Your existing project scripts and saved files stay in place.
+
+## Start on your Mac
+
+Unzip the archive and put the single risk_app folder directly inside your credit-risk-intelligence folder. Open the project in VS Code. The expected structure is
+
+    credit-risk-intelligence/
+      data/credit_risk.duckdb
+      models/independent_calibrated.joblib
+      models/enhanced_calibrated.joblib
+      risk_app/run.py
+      risk_app/requirements.txt
+      src/
+
+From the VS Code terminal run
+
+    cd ~/Desktop/credit-risk-intelligence
+    conda activate credit-risk
+    python -m pip install -r risk_app/requirements.txt
+    python risk_app/run.py --live
+
+Use the same credit-risk Python environment and package versions you used for training. The requirements file adds the web server to that environment. The local model path also needs the project's existing duckdb, pandas, numpy, joblib, scikit-learn and xgboost packages. Only use joblib files that you generated and trust.
+
+Wait for the Uvicorn startup message. Open http://127.0.0.1:8000 in Chrome. Keep the terminal running. Stop the server with Control+C. Use --port 8001 if port 8000 is occupied, then open that port instead.
+
+## Check the connection
+
+The header should read Local models. For the original 2014 cohort, expect 162,570 loans and about $2.046 billion in volume. Enhanced model AUC was 0.6656 and the original 60% loss scenario was about $148.32M. Minor differences in decile boundaries are possible with tied predictions. The simulator accepts fictional examples. Change only the interest rate and confirm that the independent prediction stays fixed.
+
+If you want to check the interface without DuckDB or model files, run
+
+    python risk_app/run.py
+
+Snapshot mode displays the supplied, rounded 2014 aggregates. Its simulator is disabled. No automatic fallback occurs if live startup fails.
+
+## How it works
+
+The compiled React interface is in public/. FastAPI returns aggregate portfolio values from GET /api/portfolio. The browser rescales scenario totals for the LGD slider. CSV exports use the selected model and LGD. POST /api/simulate scores one fictional loan with both models, returning original and calibrated probabilities. The application does not save form submissions or expose the underlying data files. The local API documentation is at /docs.
+
+Live mode calculates the report once on startup. Restart after changing your database or trusted model files. The Python adapter in scoring.py reproduces the feature engineering in src/final_models.py. Update both if the model format or features change. The app checks the project-specific training and test cohort sizes and test IDs. A mismatch needs investigation before using the results.
+
+## Interpretation
+
+Historical accepted 36-month loans only. The models predict lifetime charge-off. The independent logistic regression excludes pricing information. Enhanced XGBoost uses interest rate. The benchmark maps subgrades to 2011–2012 charge-off frequencies. Training used 2011–2012 issues, calibration used 2013, and the test cohort is 2014. Outcomes may have matured later, so this is a retrospective evaluation. Calibration underestimated average charge-off rates for 2014. Scenario losses use original principal as an exposure proxy and assumed LGD. This research prototype is for fictional examples and portfolio analysis only.
+
+## Optional development
+
+Node.js is needed only for editing React. With a recent Node.js 22 or 24 release, run the following from the project root
+
+    cd risk_app/frontend
+    npm ci
+    npm run build
+
+This rebuilds ../public. For hot reload, leave the API running on port 8000 and run npm run dev in a second terminal inside frontend. React source is in frontend/src. Use node check.mjs for server-rendering checks. Run Python integration tests from the project root with
+
+    python -m pip install pytest httpx
+    python -m pytest risk_app/tests -q
+
+The tests create temporary synthetic models and a temporary DuckDB database. The test fixture uses the full project environment dependencies. No existing loan files are modified.
+
+For Git, check git status before committing. Keep local loan files, databases and model artifacts out of the public repository.
