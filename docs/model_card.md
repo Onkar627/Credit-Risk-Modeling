@@ -12,9 +12,9 @@
 
 | Model | Method | Inputs | Decision stage |
 | --- | --- | --- | --- |
-| **Independent PD** | Logistic regression, Platt-calibrated on 2013 | 15 inputs from 14 application fields: 12 numeric (3 of them engineered ratios and logs) and 3 categorical | Before pricing: approve or decline |
+| **Independent PD** | Logistic regression, Platt-calibrated on 2013 | 15 inputs from 14 application fields: 12 numeric (3 of them engineered ratios and logs) and 3 categorical | Pre-pricing risk ranking |
 | **Enhanced PD** | XGBoost (300 trees, depth 2, learning rate 0.05, row and column subsampling 0.8), Platt-calibrated on 2013 | The same inputs plus the assigned interest rate | After pricing: choose among priced loans, monitor the portfolio |
-| **Application scorecard** | Weight of evidence (WoE) logistic regression scaled to points: 600 = 50:1 odds, 20 points to double the odds | 8 binned characteristics selected by information value | Before pricing, where every decision must be explainable |
+| **Application scorecard** | Weight of evidence (WoE) logistic regression scaled to points: 600 = 50:1 odds, 20 points to double the odds | 8 binned characteristics selected by information value | Pre-pricing risk ranking with interpretable points |
 | **Benchmark** | Each LendingClub sub-grade's 2011–2012 charge-off rate | Sub-grade | Reference only |
 
 ## Intended use
@@ -86,7 +86,7 @@ The last row comes straight from this project. In 2014 LendingClub cut rates wit
 ## Limitations and risks
 
 - **Selection:** only approved loans have outcomes, so performance on the full applicant population is unknown (no reject inference).
-- **Retrospective evaluation:** outcomes are known, and approval strategies are counterfactual.
+- **Outcome timing.** The split uses issue dates. A 36-month loan issued in December 2013 could mature in December 2016. Using its final outcome for calibration would be impossible at the start of 2014. This is a retrospective cohort comparison. An operational backtest must restrict every training and calibration label to outcomes known on the scoring date.
 - **Vintage drift:** default rates moved between 10.6% and 13.7% across issue years, so calibration needs regular refreshing.
 - **Pricing dependence:** the enhanced model inherits changes in the lender's pricing policy.
 - **Fairness:** no protected attributes are used. Home ownership, employment length and loan purpose could still act as proxies, and disparate impact could not be tested without protected-class data.
@@ -94,4 +94,4 @@ The last row comes straight from this project. In 2014 LendingClub cut rates wit
 
 ## Reproducibility
 
-`make install && make data && make pipeline` rebuilds every table, model, report and figure in about 30 seconds after loading the data. Library versions and row order are pinned in [`requirements.txt`](../requirements.txt) and the SQL. The [test suite](../tests) runs the full pipeline on synthetic data in CI. Trained models are published as JSON, and tests check that they reproduce the original predictions.
+`make install && make data && make pipeline` rebuilds every table, model, report and figure from the local source file. Library versions and row order are pinned in [`requirements.txt`](../requirements.txt) and the SQL. The [test suite](../tests) runs the full pipeline on synthetic data in CI. Trained models are published as JSON, and tests check that they reproduce the original predictions.

@@ -3,11 +3,11 @@
 The project's dashboard: a React app with two ways to serve it.
 
 - **Public build** ([live](https://onkar627.github.io/Credit-Risk-Modeling/)): a static site that reads [`snapshot.json`](snapshot.json). It has four views: Portfolio, Model comparison, Approval strategy and Risk drivers.
-- **Local app**: FastAPI serves the same interface. In live mode it computes the report from your own database and models, and adds a simulator that scores fictional loans.
+- **Local app**: FastAPI serves the same interface. Local model mode recomputes the portfolio and model comparison from your DuckDB database and adds a simulator for fictional loans. The approval strategy and risk drivers use the bundled snapshot.
 
-![Approval strategy view](../docs/images/approval_strategy.png)
+**Try the approval strategy.** Select the independent model and set approval to 80%. The retained portfolio contains 130,056 loans, with an 11.44% charge-off rate. Compare [the results at each cutoff](../reports/approval_strategy.csv).
 
-`snapshot.json` is written by `credit-risk dashboard` from the pipeline's reports, so the dashboard always shows the same numbers as the README. It holds rounded aggregates only, never loan-level data.
+`snapshot.json` is written by `credit-risk dashboard` from the pipeline's reports, and contains aggregate results only. Each approval count comes directly from the Python ranking step.
 
 ## Public build
 
@@ -45,4 +45,4 @@ pytest risk_app/tests
 
 ## Interpretation
 
-Historical, accepted 36-month loans only. Models were trained on loans issued 2011–2012, calibrated on 2013 and tested on 2014, using outcomes that matured later, so the evaluation is retrospective. Scenario losses use original principal as the exposure and an assumed loss given default; the realized equivalent, estimated from recoveries, is in the [main README](../README.md#expected-loss-ead-and-lgd-from-realized-recoveries). Approval strategies are counterfactual: every loan shown was actually approved.
+Historical, accepted 36-month loans only. Models were trained on loans issued 2011–2012, calibrated on 2013 and tested on 2014, using outcomes that matured later, so the evaluation is retrospective. Scenario losses use original principal as the exposure and an assumed loss given default. The [loss backtest](../reports/expected_loss_backtest.csv) separately uses historical exposure and recovery estimates. Approval strategies are counterfactual: every loan shown was actually approved.
