@@ -115,7 +115,7 @@ function Simulator({data}){
     }catch(err){setError(err.message)}finally{setBusy(false)}
   }
   return <><div className="heading"><h1>Scenario simulator</h1><p className="muted">Explore a hypothetical 36-month loan. Use fictional examples only.</p></div>
-    {data.mode==='snapshot'?<div className="card stack"><h2>Connect your saved models</h2><p>This snapshot contains portfolio summaries. Start the app in local model mode to simulate individual examples.</p><p>Stop the server with Control + C, then run the following command in your project folder.</p><pre>python risk_app/run.py --live</pre><p>Refresh this page after startup. The app reads the DuckDB database and two trusted joblib files on your Mac.</p></div>:
+    {data.mode==='snapshot'?<div className="card stack"><h2>Connect your saved models</h2><p>This snapshot contains portfolio summaries. Start the app in local model mode to simulate individual examples.</p><p>Stop the server with Control + C, then run the following command in your project folder.</p><pre>python risk_app/run.py --live</pre><p>Refresh this page after startup. The app reads the DuckDB database and two trusted joblib files on your computer.</p></div>:
     <div className="mid"><form className="card" onSubmit={submit} onChange={()=>{setScores(null);setError('')}} onReset={()=>{setScores(null);setError('')}}>
       <fieldset disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <div className="fields">{fields.map(([key,label,start,min,max,step])=><label key={key}>{label}
@@ -166,9 +166,9 @@ function Drivers({data}){
 }
 
 const STRATEGY_MODELS=[
-  ['independent','Independent model','#125fbb','The independent logistic regression uses application data only, so it can decide before a loan is priced.'],
-  ['scorecard','Points scorecard','#c16a1b','The points scorecard adds up eight binned characteristics. Every decision can be traced to the points behind it.'],
-  ['benchmark','LendingClub grade','#6f8597','LendingClub’s own sub-grade, the reference any new model has to beat.'],
+  ['independent','Independent model','#125fbb','The independent model ranks loans using borrower and loan characteristics available before pricing.'],
+  ['scorecard','Points scorecard','#c16a1b','The scorecard assigns points across eight characteristics. Higher scores indicate lower estimated risk.'],
+  ['benchmark','LendingClub grade','#6f8597','The benchmark ranks loans by the 2011–2012 charge-off rate of each LendingClub subgrade. It requires an assigned grade.'],
 ]
 
 function Strategy({data}){
@@ -183,7 +183,7 @@ function Strategy({data}){
   },[data,model,rate])
   const rows=data.strategy[model]
   const at=r=>rows.find(row=>Math.round(row[0]*100)===r)
-  const [,badRate,avoided,declined,netReturn]=at(rate), all=at(100)
+  const [,badRate,avoided,declined,netReturn,approvedCount,netCash]=at(rate), all=at(100)
   const stats=[['Bad rate of approved loans',pct(badRate*100),pct(all[1]*100)+' if every loan is approved'],
     ['Charge-offs avoided',pct(avoided*100),'Share of all charged-off loans declined'],
     ['Good loans declined',pct(declined*100),'Share of fully paid loans turned away'],
@@ -202,14 +202,14 @@ function Strategy({data}){
         <div className="slider"><div className="row"><label htmlFor="approval">Approve the safest</label><output>{rate}%</output></div>
           <input type="range" id="approval" value={rate} onChange={e=>setRate(+e.target.value)} min="50" max="100"/>
           <div className="row"><small>50%</small><small>100%</small></div></div>
-        <p>{fmt(Math.round(data.n*rate/100))} of {fmt(data.n)} loans approved</p>
+        <p>{fmt(approvedCount)} of {fmt(data.n)} loans approved</p>
         <div className="stats">{stats.map(([name,value,note])=><div key={name} className="stat"><small>{name}</small><b>{value}</b><small>{note}</small></div>)}</div>
       </section>
     </div>
     <section className="card stack"><h2>How to read this</h2>
       <p>{STRATEGY_MODELS.find(m=>m[0]===model)[3]}</p>
-      <p>Every loan here was in fact approved, so declines are counterfactual and judged on outcomes that are now known. Realized net return is cash collected less principal funded, before servicing fees, funding costs and the time value of money.</p>
-      <p className="muted">Declining risky loans cuts losses, but those borrowers also paid higher interest. Risk-based pricing covered much of their extra risk, so the return on the approved book improves only modestly while total profit falls with volume.</p>
+      <p>This comparison uses loans that LendingClub actually funded. It cannot tell us how rejected applicants would have performed.</p>
+      <p className="muted">At {rate}% approval, net cash is <strong>{cash(netCash)}</strong> versus {cash(all[6])} for the full portfolio. Return divides net cash by funded principal. Both measures exclude servicing fees, funding costs and the time value of money.</p>
     </section>
   </>
 }

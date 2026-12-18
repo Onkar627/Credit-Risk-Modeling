@@ -32,6 +32,8 @@ try {
   assert(drivers.includes(top[0]) && drivers.includes(top[1].toFixed(4)))
   const at80 = data.strategy.independent.find(row => Math.round(row[0] * 100) === 80)
   assert(strategy.includes((at80[1] * 100).toFixed(2) + '%') && strategy.includes((at80[2] * 100).toFixed(2) + '%'))
+  // Use the pipeline's exact count even at cutoffs where rounding conventions differ.
+  assert(strategy.includes(at80[5].toLocaleString('en-US')) && strategy.includes(money(at80[6])))
   const live = local.views({...data, mode: 'live', categories: {emp_length: ['5 years'], purpose: ['credit_card'], home_ownership: ['RENT']}})[2]
   assert(live.includes('Compare predictions'))
 

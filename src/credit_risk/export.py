@@ -239,15 +239,18 @@ def dashboard_snapshot(test_metrics, deciles, n, volume, charged, importance=Non
         ]
     if strategy is not None:
         # Columns: approval rate, approved bad rate, charge-offs avoided, good loans declined,
-        # realized net return on principal.
+        # net return on principal, approved count, net cash in USD. Use the counts from
+        # the ranking step directly, since JavaScript and Python round half loans differently.
         snapshot["strategy"] = {
             name: [
                 [
                     round(r.approval_rate, 2),
-                    round(r.approved_bad_rate, 6),
-                    round(r.charge_offs_avoided, 6),
-                    round(r.good_loans_declined, 6),
-                    round(r.net_return_on_principal, 6),
+                    round(r.approved_bad_rate, 8),
+                    round(r.charge_offs_avoided, 8),
+                    round(r.good_loans_declined, 8),
+                    round(r.net_return_on_principal, 8),
+                    int(r.approved_loans),
+                    round(r.net_cash, 2),
                 ]
                 for r in strategy[strategy["model"] == name].itertuples()
             ]

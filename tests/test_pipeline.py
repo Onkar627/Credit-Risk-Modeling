@@ -42,3 +42,8 @@ def test_full_pipeline_runs_on_synthetic_data(project):
     assert [m["model"] for m in snapshot["models"]] == ["Enhanced", "Independent"]
     assert sum(r[-1] for r in snapshot["models"][0]["rows"]) == snapshot["n"]
     assert set(snapshot["strategy"]) == {"independent", "scorecard", "benchmark"}
+    for name, rows in snapshot["strategy"].items():
+        report = strategy[strategy["model"] == name]
+        assert [row[5] for row in rows] == report["approved_loans"].tolist()
+        assert [row[1] for row in rows] == report["approved_bad_rate"].tolist()
+        assert [row[6] for row in rows] == [round(v, 2) for v in report["net_cash"]]
